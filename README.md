@@ -21,9 +21,7 @@ bóveda en disco.
 
 ---
 
-## ⚙️ Qué tenés que configurar (imprescindible)
-
-Todo lo específico de tu equipo está parametrizado. Antes de instalar, ajustá:
+## A configurar (imprescindible)
 
 ### 1. En `bin/sync-obsidian.sh` — bloque `CONFIGURACIÓN` arriba del todo
 
@@ -54,28 +52,8 @@ Solo si vas a instalar el hook de apagado (paso opcional). Reemplazá:
 ### 3. Las unidades de usuario NO necesitan edición
 
 `systemd-user/sync-obsidian.service` y `.timer` usan `%h` (systemd lo expande a
-tu home automáticamente). No hay nada que tocar ahí.
+tu home automáticamente).
 
----
-
-## Archivos y dónde va cada uno
-
-```
-obsidian-gdrive-sync/
-├── README.md                                  (este archivo)
-├── bin/
-│   └── sync-obsidian.sh              →  ~/.local/bin/sync-obsidian.sh
-├── systemd-user/
-│   ├── sync-obsidian.service        →  ~/.config/systemd/user/sync-obsidian.service
-│   └── sync-obsidian.timer          →  ~/.config/systemd/user/sync-obsidian.timer
-├── systemd-system/
-│   └── sync-obsidian-shutdown.service →  /etc/systemd/system/sync-obsidian-shutdown.service
-└── bashrc-snippet.sh                 →  (pegar el alias al final de ~/.bashrc)
-```
-
----
-
-## Instalación paso a paso
 
 ### 0. Prerrequisitos
 
@@ -88,7 +66,7 @@ rclone listremotes               # confirmar el nombre del remoto
 rclone lsf "TU_REMOTO:" --dirs-only   # confirmar la ruta de la bóveda
 ```
 
-### 1. Script de sync (ya configurado en el paso ⚙️.1)
+### 1. Script de sync
 
 ```bash
 mkdir -p ~/.local/bin ~/.local/share
@@ -96,7 +74,7 @@ cp bin/sync-obsidian.sh ~/.local/bin/sync-obsidian.sh
 chmod +x ~/.local/bin/sync-obsidian.sh
 ```
 
-### 2. Primer setup — resync inicial (OBLIGATORIO, una sola vez)
+### 2. Primer setup — resync inicial 
 
 La primera vez que se enlazan dos carpetas con contenido preexistente hay que
 correr un `--resync` para que bisync arme sus listados de referencia. Reemplazá
@@ -107,7 +85,6 @@ rclone bisync "$HOME/RUTA/A/TU/BOVEDA" "TU_REMOTO:RUTA/EN/EL/REMOTO" \
   --resync --create-empty-src-dirs --compare size,modtime,checksum -v
 ```
 
-> Después de este primer resync **nunca más** uses `--resync` en el uso normal.
 > Solo se vuelve a usar para recuperación de errores (ver Troubleshooting).
 
 ### 3. Alias en bashrc
@@ -151,11 +128,6 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now sync-obsidian-shutdown.service
 ```
 
-> **Limitación:** si la red ya se cortó, o hay demasiados cambios, puede no
-> completar a tiempo. No es una garantía. Acostumbrate a correr `obsidiansync`
-> a mano antes de apagar; este hook es un extra.
-
----
 
 ## Uso normal
 
@@ -165,7 +137,6 @@ sudo systemctl enable --now sync-obsidian-shutdown.service
    ```bash
    tail -n 30 ~/.local/share/rclone-obsidian.log
    ```
-4. Verificás en tu nube que los cambios llegaron.
 
 ---
 
@@ -174,25 +145,9 @@ sudo systemctl enable --now sync-obsidian-shutdown.service
 - **Cambiar el intervalo del timer:** editá `OnUnitActiveSec=5min` en
   `sync-obsidian.timer` (ej: `2min`, `10min`). Después de cambiarlo:
   `systemctl --user daemon-reload && systemctl --user restart sync-obsidian.timer`.
-- **Distinto nombre de log o de script:** si renombrás el script, acordate de
-  ajustar la ruta en las tres unidades systemd y en el alias.
 
 ---
 
-## Troubleshooting (ya resuelto — para no repetir)
-
-### 1. Bisync se rompe por archivo modificado durante la subida
-
-**Síntoma en el log:** `source file is being updated (mod time changed...)`,
-seguido de `Bisync critical error` y `Bisync aborted. Must run --resync to recover.`
-
-**Causa:** un plugin de Obsidian (típicamente `live-wallpaper`) reescribe su
-`data.json` muy seguido. Si cambia mientras rclone lo sube, el remoto rechaza la
-subida y bisync aborta, dejando corruptos los archivos de referencia en
-`~/.cache/rclone/bisync/`.
-
-**Solución permanente (ya en el script):** excluir el plugin con
-`--exclude ".obsidian/plugins/NOMBRE-DEL-PLUGIN/**"` en el array `EXCLUDES`.
 
 ### 2. "cannot find prior Path1 or Path2 listings" en cada corrida
 
@@ -235,11 +190,3 @@ cambiá en Obsidian:
 `Configuración → Archivos y enlaces → Ubicación de archivos eliminados →
 Eliminar permanentemente`.
 
----
-
-## Pendiente / a validar
-
-- Confirmar con una nota de prueba que crear + borrar en Obsidian se refleja
-  bien en el remoto tras una reparación con `--resync-mode path1`.
-- Evaluar bajar el intervalo del timer (por defecto 5 min) para achicar la
-  ventana de riesgo ante apagados inesperados.
