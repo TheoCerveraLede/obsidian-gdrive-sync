@@ -1,0 +1,43 @@
+# sync-obsidian-shutdown.service (unidad de SISTEMA)
+#
+# Destino final: /etc/systemd/system/sync-obsidian-shutdown.service
+#
+# Hook best-effort: corre el sync UNA VEZ antes de apagar/reiniciar.
+#
+# ⚠️ EDITAR ANTES DE INSTALAR — reemplazá los placeholders:
+#   __USER__  -> tu usuario   (ej: theo)         ->  output de `whoami`
+#   __GROUP__ -> tu grupo      (normalmente igual al usuario)
+#   __HOME__  -> tu home       (ej: /home/theo)  ->  output de `echo $HOME`
+# El script vive en __HOME__/.local/bin/sync-obsidian.sh
+#
+# Patrón usado: la unidad se "arranca" al boot con ExecStart=/bin/true y
+# queda activa (RemainAfterExit=yes). Al apagar, systemd la detiene y ahí
+# dispara ExecStop, que es donde va el sync real. Este patrón (ExecStop) es
+# más confiable para "correr al apagar" que poner el script en ExecStart
+# con Before=shutdown.target.
+#
+# LIMITACIÓN: si la red ya se cortó, o hay demasiados cambios, puede no
+# completar dentro del TimeoutStopSec. Corré el sync a mano antes de apagar
+# como hábito; este hook es un extra, no una garantía.
+
+[Unit]
+Description=Sync de Obsidian con el remoto antes de apagar
+DefaultDependencies=no
+Before=shutdown.target reboot.target halt.target
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=__USER__
+Group=__GROUP__
+# rclone busca su config en ~/.config/rclone/rclone.conf; al correr como
+# servicio de sistema hay que fijarle HOME explícitamente.
+Environment=HOME=__HOME__
+ExecStart=/bin/true
+ExecStop=__HOME__/.local/bin/sync-obsidian.sh
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target

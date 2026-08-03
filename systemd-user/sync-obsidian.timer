@@ -1,0 +1,20 @@
+# sync-obsidian.timer (unidad de USUARIO)
+#
+# Destino final: ~/.config/systemd/user/sync-obsidian.timer
+#
+# Dispara sync-obsidian.service cada 5 minutos, más una corrida 1 min
+# después del boot. Persistent=true recupera corridas perdidas mientras
+# el equipo estuvo apagado.
+
+[Unit]
+Description=Correr el sync de Obsidian cada 5 minutos
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+Persistent=true
+# El timer busca por defecto una unidad con el mismo nombre base:
+# sync-obsidian.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,17 @@
+# sync-obsidian.service (unidad de USUARIO)
+#
+# Destino final: ~/.config/systemd/user/sync-obsidian.service
+#
+# Servicio oneshot: ejecuta el script de sync una vez. Es disparado por
+# el timer (sync-obsidian.timer), no se activa solo.
+
+[Unit]
+Description=Sync bidireccional de Obsidian con Google Drive (rclone bisync)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/sync-obsidian.sh
+
+# Nota: no lleva sección [Install]. Se arranca desde el timer.
